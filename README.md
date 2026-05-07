@@ -54,31 +54,31 @@ The application runs a native macOS UI built in **AppKit** with a **MetalKit** r
 
 The codebase is organized around a clean separation between **GPU compute**, **rendering orchestration**, and **UI interaction**. A graphify structural analysis revealed **7 communities** clustering into the following domains:
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                        App Entry Point                        │
-│                      (main.swift → NSApp)                     │
-└──────────────────────────┬──────────────────────────────────┘
-                           │
-┌──────────────────────────▼──────────────────────────────────┐
-│                  MandelbrotViewController                     │
-│              (Cross-Community Bridge — 19 edges)              │
-│  ┌──────────────┬──────────────┬──────────────┬────────────┐ │
-│  │ Interaction  │   Metal View │   Renderer   │  Image     │ │
-│  │ & Gestures   │   Setup      │   Pipeline   │  Export    │ │
-│  └──────────────┴──────────────┴──────────────┴────────────┘ │
-└─────────────────────────────────────────────────────────────┘
-                           │
-        ┌──────────────────┼──────────────────┐
-        ▼                  ▼                  ▼
-┌───────────────┐  ┌───────────────┐  ┌───────────────────────┐
-│ Color Palette │  │  Renderer     │  │    Mandelbrot.metal   │
-│   System      │  │ (MTKViewDelegate)  │  (Compute Kernel)     │
-│  (1024-entry  │  │               │  │ 1 thread = 1 pixel    │
-│   lookup tbl) │  │ • Parameters  │  │ 16×16 threadgroups    │
-└───────────────┘  │ • Color buf   │  │ Escape-time + smooth  │
-                   │ • Blit encode │  │                       │
-                   └───────────────┘  └───────────────────────┘
+```mermaid
+graph TD
+    subgraph A["App Entry Point"]
+        M[main.swift]
+    end
+
+    subgraph B["MandelbrotViewController<br/>Cross-Community Bridge — 19 edges"]
+        I["Interaction & Gestures"]
+        V["Metal View Setup"]
+        R["Renderer Pipeline"]
+        E["Image Export"]
+    end
+
+    subgraph C["Subsystems"]
+        P["Color Palette System<br/>1024-entry lookup table"]
+        RD["MandelbrotRenderer<br/>MTKViewDelegate"]
+        RD_D["• Parameters buffer<br/>• Color buffer<br/>• Blit encoder"]
+        SH["Mandelbrot.metal<br/>Compute Kernel"]
+        SH_D["1 thread = 1 pixel<br/>16×16 threadgroups<br/>Escape-time + smooth"]
+    end
+
+    M --> B
+    B --> C
+    RD --- RD_D
+    SH --- SH_D
 ```
 
 ### Key Files
