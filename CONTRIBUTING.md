@@ -1,33 +1,70 @@
 # Contributing to Mandelbrot Metal
 
-First off, thank you for considering contributing to Mandelbrot Metal! It's people like you that make Mandelbrot Metal such a great tool for visualizing fractals on Apple Silicon.
+Thank you for your interest in contributing! This document outlines the process and guidelines for making this project better.
 
-## Where do I go from here?
+## 🐛 Reporting Issues
 
-If you've noticed a bug or have a feature request, make sure to check our [Issues](../../issues) page to see if someone else has already created a ticket. If not, go ahead and [make one](../../issues/new)!
+Before opening a new issue, please search [existing issues](../../issues) to avoid duplicates. When reporting bugs, include:
 
-## Fork & create a branch
+- **macOS version** and **hardware** (e.g., MacBook Pro M3 Pro, macOS 14.4)
+- **Xcode version**
+- Steps to reproduce
+- Expected vs. actual behavior
+- Screenshots or crash logs if applicable
 
-If this is something you think you can fix, then [fork Mandelbrot Metal](https://docs.github.com/en/get-started/quickstart/fork-a-repo) and create a branch with a descriptive name.
+## 🛠️ Development Workflow
 
-A good branch name would be (where issue #325 is the ticket you're working on):
+1. **Fork** the repository and clone your fork
+2. **Create a branch** from `master` with a descriptive name:
+   ```bash
+   git checkout -b feature/smooth-coloring-improvement
+   git checkout -b fix/bmp-export-alignment
+   ```
+3. **Make your changes** with clear, focused commits
+4. **Test** your changes locally with `xcodebuild` (see README)
+5. **Open a Pull Request** with a detailed description
 
-```sh
-git checkout -b 325-add-new-color-scheme
+## 📋 Commit Message Convention
+
+We follow [Conventional Commits](https://www.conventionalcommits.org/):
+
+```
+<type>(<scope>): <short summary>
+
+<body — optional but encouraged>
 ```
 
-## Implementation Guidelines
+Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `chore`, `ci`
 
-- Ensure that any new rendering logic is implemented in the Metal shader (`Mandelbrot.metal`).
-- Performance is critical. Avoid heavy operations in the Swift rendering loop where possible.
-- Code should follow standard Swift style guidelines and conventions.
+Scopes: `shader`, `renderer`, `ui`, `export`, `build`, `docs`
 
-## Pull Request Process
+Examples:
+```
+feat(shader): add ocean-wave animated palette
+fix(export): correct BITMAPFILEHEADER bfSize calculation
+perf(renderer): coalesce buffer updates into single write
+```
 
-1. Ensure any install or build dependencies are removed before the end of the layer when doing a build.
-2. Update the README.md with details of changes to the interface.
-3. Once you're ready, open a Pull Request.
+## 🎨 Code Style
 
-## Licensing
+- **Swift**: Follow [Swift API Design Guidelines](https://swift.org/documentation/api-design-guidelines/)
+- **Metal**: Keep shader code well-commented; match struct field ordering exactly between `.metal` and `.swift`
+- **Access Control**: Prefer `private` / `internal` where appropriate; `device` and `commandQueue` remain `internal` for testability
+- **Performance**: Avoid heavy allocations in the render loop; pre-allocate buffers where possible
 
-By contributing, you agree that your contributions will be licensed under its MIT License.
+## 🧪 Testing
+
+While the project does not currently have a formal test target, verify your changes by:
+
+1. Building successfully with `xcodebuild`
+2. Confirming the app launches and renders correctly
+3. Testing interaction (pan, zoom, save) across different window sizes
+4. Checking that exported BMP files open correctly in an image viewer
+
+## 📝 Documentation
+
+If your change affects user-facing behavior, update the README accordingly.
+
+## 📜 License
+
+By contributing, you agree that your contributions will be licensed under the project's [MIT License](LICENSE).

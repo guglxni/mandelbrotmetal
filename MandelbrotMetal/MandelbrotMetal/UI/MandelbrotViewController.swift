@@ -1,5 +1,6 @@
 import Cocoa
 import MetalKit
+import UniformTypeIdentifiers
 
 class MandelbrotViewController: NSViewController {
     
@@ -25,6 +26,7 @@ class MandelbrotViewController: NSViewController {
     private var iterationLabel: NSTextField!
     private var colorSchemePopup: NSPopUpButton!
     private var smoothingCheckbox: NSButton!
+    private var statsLabel: NSTextField!
     
     override func loadView() {
         view = NSView(frame: NSRect(x: 0, y: 0, width: 1024, height: 768))
@@ -56,11 +58,33 @@ class MandelbrotViewController: NSViewController {
             renderer = try MandelbrotRenderer(metalView: metalView)
             metalView.delegate = renderer
             
+            // Performance overlay — maps to the report's timing/occupancy analysis section
+            renderer.onFrameCompleted = { [weak self] gpuTime, tgX, tgY in
+                guard let self = self else { return }
+                let res = "\(Int(self.metalView.drawableSize.width))×\(Int(self.metalView.drawableSize.height))"
+                let text = "Res: \(res)  |  Threadgroups: \(tgX)×\(tgY)  |  GPU: \(String(format: "%.3f", gpuTime)) ms"
+                DispatchQueue.main.async {
+                    self.statsLabel?.stringValue = text
+                }
+            }
+            
             // Set initial parameters
             updateRendererParameters()
         } catch {
             fatalError("Failed to create renderer: \(error.localizedDescription)")
         }
+        
+        // Performance stats overlay (bottom-right)
+        statsLabel = NSTextField(frame: NSRect(x: 0, y: 0, width: 500, height: 18))
+        statsLabel.isEditable = false
+        statsLabel.isBordered = false
+        statsLabel.backgroundColor = .clear
+        statsLabel.textColor = .white
+        statsLabel.font = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
+        statsLabel.alignment = .right
+        statsLabel.autoresizingMask = [.minXMargin, .maxYMargin]
+        statsLabel.stringValue = "Res: —  |  Threadgroups: —  |  GPU: — ms"
+        view.addSubview(statsLabel)
         
         // Add gesture recognizers
         setupGestureRecognizers()
@@ -284,7 +308,7 @@ class MandelbrotViewController: NSViewController {
     @objc private func saveImage() {
         // Create a save panel
         let savePanel = NSSavePanel()
-        savePanel.allowedFileTypes = ["bmp"]
+        savePanel.allowedContentTypes = [UTType(filenameExtension: "bmp")!]
         savePanel.nameFieldStringValue = "mandelbrot.bmp"
         
         savePanel.beginSheetModal(for: view.window!) { response in
@@ -342,31 +366,6 @@ class MandelbrotViewController: NSViewController {
         
         var imageBytes = [UInt8](repeating: 0, count: texture.width * texture.height * 4)
         cpuTexture.getBytes(&imageBytes, bytesPerRow: bytesPerRow, from: region, mipmapLevel: 0)
-        
-        let colorSpace = CGColorSpaceCreateDeviceRGB()
-        let bitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue)
-        
-        guard let context = CGContext(
-            data: &imageBytes,
-            width: texture.width,
-            height: texture.height,
-            bitsPerComponent: 8,
-            bytesPerRow: bytesPerRow,
-            space: colorSpace,
-            bitmapInfo: bitmapInfo.rawValue
-        ) else {
-            print("Failed to create CGContext")
-            return
-        }
-        
-        // Create CGImage from context
-        guard let cgImage = context.makeImage() else {
-            print("Failed to create CGImage")
-            return
-        }
-        
-        // Create NSImage from CGImage
-        let nsImage = NSImage(cgImage: cgImage, size: NSSize(width: texture.width, height: texture.height))
         
         // Convert RGBA → BGRA and write as a 32-bit BMP (matches report BMP output requirement)
         var bmpData = imageBytes
@@ -428,12 +427,17 @@ class MandelbrotViewController: NSViewController {
 
 private extension Data {
     mutating func append(_ value: UInt16) {
-        append(contentsOf: withUnsafeBytes(of: value.littleEndian, Array.init))
+        append(contentsOf: [UInt8(value & 0xFF), UInt8((value >> 8) & 0xFF)])
     }
     mutating func append(_ value: UInt32) {
-        append(contentsOf: withUnsafeBytes(of: value.littleEndian, Array.init))
+        append(contentsOf: [
+            UInt8(value & 0xFF),
+            UInt8((value >> 8) & 0xFF),
+            UInt8((value >> 16) & 0xFF),
+            UInt8((value >> 24) & 0xFF)
+        ])
     }
     mutating func append(_ value: Int32) {
-        append(contentsOf: withUnsafeBytes(of: value.littleEndian, Array.init))
+        append(UInt32(bitPattern: value))
     }
 } 

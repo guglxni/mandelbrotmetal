@@ -1,13 +1,10 @@
 import Cocoa
 
-// Main application entry point
-@main
+// MARK: - App Delegate
 class AppDelegate: NSObject, NSApplicationDelegate {
-    
     private var window: NSWindow!
-    
+
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Create the window
         let windowRect = NSRect(x: 100, y: 100, width: 1024, height: 768)
         window = NSWindow(
             contentRect: windowRect,
@@ -17,16 +14,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         )
         window.title = "Mandelbrot Metal — RV College PADP Report"
         window.center()
-        
-        // Create and set the view controller (window retains it; no extra strong ref needed)
         window.contentViewController = MandelbrotViewController()
-        
-        // Show the window
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
-    
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         return true
     }
-} 
+}
+
+// MARK: - Entry Point
+let app = NSApplication.shared
+let delegate = AppDelegate()
+app.delegate = delegate
+app.run()
